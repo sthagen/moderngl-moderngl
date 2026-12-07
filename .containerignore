@@ -1,10 +1,7 @@
-.git
-.github
-.gitignore
-.pytest_cache
-.vscode
-build
-dist
-*.egg-info
-*.pyd
+build/
 *.so
+*.zip
+.nvim
+__pycache__/
+.pytest_cache/
+temp_*

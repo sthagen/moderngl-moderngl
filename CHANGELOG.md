@@ -5,9 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [main](https://github.com/moderngl/moderngl/compare/5.10.0...main)
+## [6.0.0](https://github.com/moderngl/moderngl/releases/tag/6.0.0)
 
+A rewrite of ModernGL as a single C file with no dependencies, keeping the OpenGL model but checking what can be checked when objects are created. Not backwards compatible with 5.x, see the porting notes in the documentation.
+
+- Python 3.11 or newer, the free-threaded build included. Subinterpreters with their own GIL from 3.13.
+- Also builds for WebAssembly, the same code runs in the browser with Pyodide and WebGL2.
+- Shader sources live in `ctx.shaders` and are referenced by name, with `#include` support.
+- Samplers, uniform blocks and typed uniforms are declared when a program is created.
+- Vertex arrays no longer reference a program, attribute locations come from the shader layout.
+- New `Pipeline` and `Resources` objects next to direct rendering.
+- Textures, depth textures, array textures, cubemaps and renderbuffers are created by `ctx.texture()` with WebGPU style format names.
+- State is set through properties and `ctx.blend()` / `ctx.stencil()`, there are no enable flags or integer constants.
+- Index buffers are always 4 byte unsigned ints, `0xFFFFFFFF` restarts the primitive.
+- Objects are released with `ctx.release(obj)`, `ctx.release('context')` releases everything and the context, the garbage collector never frees OpenGL objects.
+- Compute shaders, storage buffers, storage images and indirect drawing in the core with OpenGL 4.3, `ctx.info['compute']`, `ctx.info['storage_buffers']` and `ctx.info['draw_indirect']` tell if they are available.
+- Queries, debug output, streaming and mesh shaders work through small extension modules on the same objects.
+- Geometry and tessellation shaders, transform feedback and 3D textures are not supported.
+- `create_context()` is deprecated, use `get_context()`.
+- `loader(headless=True)` creates a hidden context with EGL, WGL or CGL, `init()` loads OpenGL with it, glcontext is no longer needed for headless rendering.
+- `ctx.loader` is the loader OpenGL was loaded with, extensions load their functions with `ctx.loader.load_opengl_function(name)`.
+
+## [5.x unreleased](https://github.com/moderngl/moderngl/compare/5.10.0...main)
+
+- Keep `Context.fbo` synchronized when entering and exiting render scopes.
 - Add `Context.debug_scope`.
+- Preserve active enable flags when a render scope's `enable_only` is omitted or `None`.
 - Fix memory leaks of objects created from a `Context` (programs, vertex arrays, renderbuffers, cube textures and queries kept their context alive forever).
 - Fix a use-after-free in `Sampler.release()` and a context reference dropped without being taken by `Framebuffer.release()` on framebuffers from `Context.detect_framebuffer()`.
 - A `Context` now stays allocated for as long as objects created from it exist, also after `Context.release()`.
@@ -26,8 +49,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [5.10.0](https://github.com/moderngl/moderngl/compare/5.9.0...5.10.0)
 
 - Adding pre-built wheels for MacOS ARM
-- Adding size verify when writing to Uniforms
-- Adding a new methods: [get_context()](https://moderngl.readthedocs.io/en/latest/reference/moderngl.html#moderngl.moderngl.get_context) and `init_context()` (documentation is not ready yet)
+- Adding size verification when writing to Uniforms
+- Adding new methods: [get_context()](https://moderngl.readthedocs.io/en/latest/reference/moderngl.html#moderngl.moderngl.get_context) and `init_context()` (documentation is not ready yet)
 - Complementing old and adding new items to ["The Guide"](https://moderngl.readthedocs.io/en/latest/the_guide/index.html)
 - Redesign of ["The Guide"](https://moderngl.readthedocs.io/en/latest/the_guide/index.html) in the documentation
 - Adding shadow mapping example (see `examples/*`)
@@ -54,7 +77,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 This version includes the following structural changes in moderngl:
 
-- The typehints and inline documentation was moved to moderngl-stubs.
+- The typehints and inline documentation were moved to moderngl-stubs.
 - The Python layer was concatenated but moderngl itself stays a package.
 - Most of the protected class members were removed.
 - Most of the property aliases became ordinary class members.
@@ -80,7 +103,7 @@ This version includes the following structural changes in moderngl:
 
 * Python 3.11 support
 * Added support for configurable garbage collection mode. ``Context.gc_mode`` controls this.
-  * ``None``: (default) No garbage collection is performed. Objects needs to to be
+  * ``None``: (default) No garbage collection is performed. Objects need to be
     manually released like in previous versions of moderngl.
   * ``"context_gc"``: Dead objects are collected in ``Context.objects``.
     These can periodically be released using ``Context.gc()``.
@@ -104,7 +127,7 @@ This version includes the following structural changes in moderngl:
   in `render()` or `transform()`
 * Added support for 1D sampler in `Uniform`
 * Added direct access to `glEnable` / `glDisable` in `Context.enable_direct` / `Context.disable_direct`.
-  This can be used to enabled capabilities not supported by ModernGL.
+  This can be used to enable capabilities not supported by ModernGL.
 * `Framebuffer.read()` now has a `clamp` (bool) parameter. If enabled, floating point data
   will clamp to `[0.0, 1.0]`. Clamping is disabled by default.
 * Fixed a bug causing ``copy_framebuffer`` to not work with multisampled framebuffers
@@ -129,7 +152,7 @@ This version includes the following structural changes in moderngl:
 * `GL_TRIANGLES_ADJACENCY` enum incorrectly mapped (`D0` instead of `0D`)
 * Primitive modes are now accessible in the `Context` instance.
   For example: `ctx.POINTS` and `ctx.TRIANGLES`
-* Texture filers are now also available in the `Context` instance.
+* Texture filters are now also available in the `Context` instance.
   For example: `ctx.NEAREST` and `ctx.LINEAR`
 * Docstring and documentation improvements
 
@@ -145,7 +168,7 @@ This version includes the following structural changes in moderngl:
 
 ### Bugs
 
-* `TextureArray.build_mimpmaps()` used the wrong target when building mipmaps.
+* `TextureArray.build_mipmaps()` used the wrong target when building mipmaps.
   This caused the texture to corrupt with some drivers. Thanks to [Nir Aides](https://github.com/nir)
   for discovering this bug.
 * Docstring improvements
@@ -161,7 +184,7 @@ This version includes the following structural changes in moderngl:
 
 ### Bugs
 
-* Transform feedback with geo shader should now property set the out primitive type.
+* Transform feedback with geo shader should now properly set the out primitive type.
   It incorrectly assumed `POINTS` in some cases causing a gl error.
 * Moderngl will now propagate the default error messages when objects cannot
   be read using the buffer protocol.
@@ -173,14 +196,14 @@ package. This means we can keep improving context creation without releasing new
 moderngl versions. The bar for contributing to context creation is also lower.
 Backends can be written in C++ or by simply using ctypes.
 
-This version also has a lot of improvements to docsstrings, api docs and documentation in general.
+This version also has a lot of improvements to docstrings, api docs and documentation in general.
 Still we have a lot more work to do in this area.
 
 ### Added
 
 - Standalone `Context` can now be destroyed on all platforms
 - Compute shaders can now write to textures using `Texture*.bind_to_image`
-- `VertexBuffer.transform` now as a `buffer_offset` parameter
+- `VertexBuffer.transform` now has a `buffer_offset` parameter
   for setting the start byte offset of the output buffer.
   This can be used in many creative ways in for example particle
   emitting.
@@ -190,13 +213,13 @@ Still we have a lot more work to do in this area.
   the vertex shader
 - Scissor test support. `Framebuffer.scissor` and `Context.scissor` can now be used
   to set and enable scissor testing per framebuffer.
-- The `Framebuffer.clear` have an optional `color` parameter to replace the
+- The `Framebuffer.clear` has an optional `color` parameter to replace the
   old `red, green, blue, alpha` parameters.
 - Samplers and Buffers have an `assign` method to simplify the scope creation.
 - Samplers have an optional `texture` parameter that will be used together with
   the sampler when given.
 - The Scope's `enable_only` keyword argument is deprecated in favor of the
-  `enable` keyword argument. 
+  `enable` keyword argument.
 - Buffers have a `bind` method that replaces the tuples in the VertexArray creation.
 - VertexArrays have an optional `scope` property that will be used when rendering.
 - The VertexArray's `vertices` property is now writeable.
@@ -220,10 +243,10 @@ Still we have a lot more work to do in this area.
 ## [5.5.4](https://github.com/moderngl/moderngl/compare/5.5.3...5.5.4) - 2019-11-10
 
 This version was originally meant to only add python 3.8 support,
-but a few additions and fixes where cherry-picked from the 5.6 branch.
+but a few additions and fixes were cherry-picked from the 5.6 branch.
 
 - Python 3.8 support
-- `Vertexarray`s can now be created without any content.
+- `VertexArray`s can now be created without any content.
 - `Context.blend_func` now supports separate blend functions for rgb and alpha.
 - Added `Context.blend_equation` supporting separate blend equations for rgb and alpha.
 
@@ -280,7 +303,7 @@ but a few additions and fixes where cherry-picked from the 5.6 branch.
 - `Context.sampler` method
 - `Context.max_anisotropy` property
 - `Context.clear_samplers` method
-- `Framebuffer.read` and `Framebuffer.read_into` now accepts `attachment=-1` to read the depth attachment
+- `Framebuffer.read` and `Framebuffer.read_into` now accept `attachment=-1` to read the depth attachment
 - `Texture.compare_func` property
 - `Texture.anisotropy` property
 - docs and tests
@@ -523,7 +546,7 @@ For more information please see: [Differences between ModernGL5 and ModernGL4](h
 - `write_offset` parameter for the `read_into` methods
 - Read framebuffer's pixels to a buffer
 - Read texture's pixels to a buffer
-- Write texture's from a buffer
+- Write textures from a buffer
 - Pixel Buffer Object
 
 ### Fixed
@@ -643,7 +666,7 @@ For more information please see: [Differences between ModernGL5 and ModernGL4](h
 - Required `-std=c++11` for **linux** and **mac**
 - ModernGL `VERSION` constant
 
-## Fixed
+### Fixed
 
 - `Framebuffer` and `Texture` can have uninitialized x, y values
 - Uniform setters
@@ -662,7 +685,7 @@ For more information please see: [Differences between ModernGL5 and ModernGL4](h
 ### Changed
 
 - Wrap the C/C++ module with a pure python module
-- Rename internal module to avoid ambiguosity
+- Rename internal module to avoid ambiguity
 - Rename class like members from the Context class
 
 ## [3.1.5](https://github.com/moderngl/moderngl/compare/3.1.0...3.1.5) - 2017-05-07
